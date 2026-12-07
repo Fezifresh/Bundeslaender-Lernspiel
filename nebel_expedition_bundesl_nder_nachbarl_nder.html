@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nebel-Expedition: Deutschland &amp; Nachbarn (16-Bit)</title>
+  <style>
+    /* =========================================================================
+       1. GRUNDLAYOUT & 16-BIT FARBPALETTE (Komplett offline, keine externen Fonts)
+       ========================================================================= */
+    :root {
+      --bg-dark: #0b101d;
+      --panel-bg: #151e34;
+      --panel-border: #3a4f80;
+      --text-main: #f4f6fc;
+      --text-muted: #9eb0d6;
+      --gold: #ffd43b;
+      --silver: #dee2e6;
+      --bronze: #e88d4f;
+      --green: #38d96b;
+      --red: #ff5263;
+      --blue: #3bc9db;
+      --de-fill: #f59f00;
+      --de-stroke: #fff3bf;
+      --nb-fill: #1c7ed6;
+      --nb-stroke: #a5d8ff;
+      --fog-locked: #21293d;
+      --fog-reach: #354366;
+      --pixel-font: "Courier New", Courier, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 10px 12px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* =========================================================================
+       2. KOPFZEILE & PUNKTESTAND
+       ========================================================================= */
+    .topbar {
+      background: var(--panel-bg);
+      border: 3px solid var(--panel-border);
+      box-shadow: inset 0 0 0 2px #090d18, 0 4px 0 #070a12;
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .title-area h1 {
+      margin: 0;
+      font-family: var(--pixel-font);
+      font-weight: 900;
+      font-size: clamp(1rem, 2.2vw, 1.32rem);
+      color: var(--gold);
+      text-shadow: 2px 2px 0 #000;
+      letter-spacing: 0.4px;
+    }
+
+    .title-area p {
+      margin: 3px 0 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .score-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .score-pill {
+      background: #0d1324;
+      border: 2px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 4px 10px;
+      text-align: center;
+      min-width: 92px;
+    }
+
+    .score-pill .val {
+      font-family: var(--pixel-font);
+      font-weight: 900;
+      font-size: 1.02rem;
+      color: #ffffff;
+    }
+
+    .score-pill .lbl {
+      font-size: 0.69rem;
+      color: var(--text-muted);
+    }
+
+    .btn {
+      font-family: var(--pixel-font);
+      border: 2px solid #ffffff;
+      border-radius: 8px;
+      background: #2b3a63;
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 0.84rem;
+      padding: 8px 12px;
+      box-shadow: 0 3px 0 #080c17;
+      cursor: pointer;
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      filter: brightness(1.12);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #080c17;
+    }
+
+    .btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.48;
+    }
+
+    .btn-green {
+      background: #2b8a3e;
+      border-color: #8ce99a;
+    }
+
+    .btn-gold {
+      background: #d98a00;
+      border-color: #fff3bf;
+      color: #111522;
+    }
+
+    .btn-red {
+      background: #c92a2a;
+      border-color: #ffa8a8;
+    }
+
+    .btn-small {
+      font-size: 0.76rem;
+      padding: 6px 10px;
+    }
+
+    /* =========================================================================
+       3. KARTEN-HAUPTFENSTER & PIXEL-SVG
+       ========================================================================= */
+    .map-card {
+      position: relative;
+      width: 100%;
+      background: #0f1629;
+      border: 3px solid var(--panel-border);
+      box-shadow: inset 0 0 0 2px #090d18;
+      border-radius: 12px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .legend-bar {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 6px 8px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 11px;
+      align-items: center;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+      margin-right: 5px;
+      vertical-align: middle;
+      border: 1px solid #ffffff;
+    }
+
+    .status-toast {
+      min-height: 1.3em;
+      font-weight: 700;
+      font-size: 0.84rem;
+      color: var(--gold);
+      text-align: center;
+    }
+
+    .map-frame {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #0a1120;
+      border: 2px solid #283659;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    svg#expedition-map {
+      width: 100%;
+      max-width: 960px;
+      height: auto;
+      min-height: 360px;
+      max-height: 71vh;
+      display: block;
+      user-select: none;
+    }
+
+    .region-shape {
+      transition: fill 0.2s ease, stroke 0.18s ease, opacity 0.2s ease;
+    }
+
+    .region-shape.locked {
+      fill: var(--fog-locked);
+      stroke: #3f4d70;
+      stroke-width: 1.5;
+      cursor: not-allowed;
+      opacity: 0.82;
+    }
+
+    .region-shape.reachable {
+      fill: var(--fog-reach);
+      stroke: var(--gold);
+      stroke-width: 2.2;
+      stroke-dasharray: 6 4;
+      cursor: pointer;
+    }
+
+    .region-shape.reachable:hover,
+    .region-shape.reachable:focus-visible {
+      fill: #4b5e8c;
+      outline: none;
+    }
+
+    .region-shape.solved-de {
+      fill: var(--de-fill);
+      stroke: var(--de-stroke);
+      stroke-width: 1.8;
+      cursor: default;
+    }
+
+    .region-shape.solved-nb {
+      fill: var(--nb-fill);
+      stroke: var(--nb-stroke);
+      stroke-width: 1.8;
+      cursor: default;
+    }
+
+    .region-label {
+      font-family: var(--pixel-font);
+      font-size: 9.5px;
+      font-weight: 900;
+      fill: #ffffff;
+      text-anchor: middle;
+      pointer-events: none;
+      paint-order: stroke;
+      stroke: #090d17;
+      stroke-width: 3px;
+      stroke-linejoin: round;
+    }
+
+    .region-sublabel {
+      font-family: var(--pixel-font);
+      font-size: 8.5px;
+      font-weight: 900;
+      fill: #fff3bf;
+      text-anchor: middle;
+      pointer-events: none;
+      paint-order: stroke;
+      stroke: #090d17;
+      stroke-width: 2.5px;
+    }
+
+    .qmark-label {
+      font-family: var(--pixel-font);
+      font-size: 12px;
+      font-weight: 900;
+      fill: var(--gold);
+      text-anchor: middle;
+      pointer-events: none;
+      paint-order: stroke;
+      stroke: #090d17;
+      stroke-width: 3px;
+    }
+
+    /* =========================================================================
+       4. ZENTRIERTES MODAL-POPUP (FRAGEN, KORREKTUR & POKAL)
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 16, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 460px;
+      background: var(--panel-bg);
+      border: 3px solid var(--gold);
+      box-shadow: inset 0 0 0 2px #090d18, 0 14px 36px rgba(0, 0, 0, 0.85);
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      animation: popIn 0.14s ease-out;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.94); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge-type {
+      font-family: var(--pixel-font);
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      font-weight: 900;
+      background: #233154;
+      color: var(--blue);
+      border: 1px solid #3c528a;
+    }
+
+    .question-text {
+      font-size: 1.06rem;
+      font-weight: 700;
+      line-height: 1.42;
+      margin: 0;
+    }
+
+    .tip-box {
+      background: #0f1526;
+      border: 2px dashed var(--gold);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.86rem;
+      color: var(--gold);
+      display: none;
+    }
+
+    .spelling-box {
+      background: #2e1820;
+      border: 2px solid var(--red);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      color: #ffd8d8;
+      display: none;
+    }
+
+    .spelling-word {
+      display: inline-block;
+      margin-top: 5px;
+      padding: 3px 9px;
+      background: #0f1422;
+      border: 1px solid var(--gold);
+      border-radius: 5px;
+      font-family: var(--pixel-font);
+      font-weight: 900;
+      font-size: 1.08rem;
+      color: var(--gold);
+      letter-spacing: 1px;
+    }
+
+    .answer-input {
+      width: 100%;
+      padding: 11px 12px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      border-radius: 8px;
+      border: 2px solid var(--blue);
+      background: #0b101d;
+      color: #ffffff;
+      outline: none;
+    }
+
+    .answer-input:focus {
+      border-color: var(--gold);
+    }
+
+    .feedback-line {
+      min-height: 1.25em;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--red);
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* POKAL-AUSWERTUNG */
+    .trophy-center {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .trophy-icon {
+      font-size: 4.2rem;
+      line-height: 1;
+    }
+
+    .trophy-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 4px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- KOPFZEILE -->
+    <header class="topbar">
+      <div class="title-area">
+        <h1>🧭 16-Bit Nebel-Expedition: Deutschland &amp; Nachbarn</h1>
+        <p>Schicke deinen Entdecker von Gebiet zu Gebiet – nur angrenzende Nachbargebiete im Nebel sind erreichbar!</p>
+      </div>
+      <div class="score-strip">
+        <div class="score-pill">
+          <div class="val" id="score-total">0</div>
+          <div class="lbl">Gesamt (max. 2400)</div>
+        </div>
+        <div class="score-pill">
+          <div class="val" id="score-de" style="color:var(--gold);">0</div>
+          <div class="lbl">Deutschland</div>
+        </div>
+        <div class="score-pill">
+          <div class="val" id="score-nb" style="color:var(--blue);">0</div>
+          <div class="lbl">Nachbarländer</div>
+        </div>
+        <div class="score-pill">
+          <div class="val" id="progress-count">1 / 25</div>
+          <div class="lbl">Aufgedeckt</div>
+        </div>
+        <button id="btn-reset" type="button" class="btn btn-small btn-red" title="Neue Expedition starten">↻ Neu</button>
+      </div>
+    </header>
+
+    <!-- KARTEN-HAUPTFENSTER -->
+    <main class="map-card">
+      <div class="legend-bar">
+        <div class="legend-items">
+          <span><i class="legend-dot" style="background:var(--de-fill);"></i>Bundesland</span>
+          <span><i class="legend-dot" style="background:var(--nb-fill);"></i>Nachbarland</span>
+          <span><i class="legend-dot" style="background:var(--fog-reach); border-color:var(--gold);"></i>Erreichbar (?)</span>
+          <span><i class="legend-dot" style="background:var(--fog-locked); border-color:#3f4d70;"></i>Im Nebel</span>
+        </div>
+        <div id="status-toast" class="status-toast">Klicke auf ein gestrichelt umrandetes Nachbargebiet mit „?“!</div>
+      </div>
+
+      <!-- INTERAKTIVE 16-BIT PIXEL-UMRISSKARTE -->
+      <div class="map-frame">
+        <svg
+          id="expedition-map"
+          width="840"
+          height="740"
+          viewBox="0 0 840 740"
+          shape-rendering="crispEdges"
+          role="img"
+          aria-label="16-Bit Pixelkarte von Deutschland mit 16 Bundesländern und 9 Nachbarländern"
+        >
+          <!-- 1. Pixel-Hintergrund (Nordsee, Ostsee & Raster) -->
+          <g id="layer-sea"></g>
+          <!-- 2. Nachbarländer -->
+          <g id="layer-neighbors"></g>
+          <!-- 3. Deutsche Flächenländer -->
+          <g id="layer-states"></g>
+          <!-- 4. Stadtstaaten (Bremen, Hamburg, Berlin) immer über den Flächenländern -->
+          <g id="layer-citystates"></g>
+          <!-- 5. Markante pixelige goldene Außengrenze um Deutschland -->
+          <path
+            id="germany-border"
+            fill="none"
+            stroke="#ffd43b"
+            stroke-width="3.5"
+            pointer-events="none"
+            d="M 332,56 L 368,56 L 368,68 L 392,68 L 392,96 L 408,96 L 408,116 L 432,116 L 432,124 L 464,124 L 464,116 L 492,116 L 492,128 L 528,128 L 528,152 L 544,152 L 544,196 L 560,196 L 560,248 L 572,248 L 572,304 L 584,304 L 584,332 L 564,332 L 564,364 L 528,364 L 528,384 L 496,384 L 496,404 L 464,404 L 464,424 L 444,424 L 444,444 L 476,444 L 476,472 L 504,472 L 504,504 L 524,504 L 524,548 L 504,548 L 504,588 L 472,588 L 472,608 L 424,608 L 424,620 L 384,620 L 384,604 L 348,604 L 348,616 L 288,616 L 288,592 L 268,592 L 268,552 L 252,552 L 252,504 L 228,504 L 228,480 L 204,480 L 204,444 L 212,444 L 212,388 L 220,388 L 220,320 L 236,320 L 236,248 L 252,248 L 252,192 L 284,192 L 284,180 L 320,180 L 320,148 L 328,148 L 328,104 L 332,104 Z"
+          />
+          <!-- 6. Orts- & Fragezeichen-Beschriftungen -->
+          <g id="layer-labels"></g>
+          <!-- 7. Staubpartikel & Animierte 16-Bit Entdecker-Figur -->
+          <g id="layer-particles" pointer-events="none"></g>
+          <g id="layer-player" pointer-events="none"></g>
+        </svg>
+      </div>
+    </main>
+  </div>
+
+  <!-- ZENTRIERTES POPUP-FENSTER FÜR AUFGABEN & RECHTSCHREIB-KORREKTUR -->
+  <div id="question-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-question">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span id="modal-badge" class="badge-type">Bundesland-Expedition</span>
+        <button id="btn-close-modal" type="button" class="btn btn-small">✖ Schließen</button>
+      </div>
+
+      <p id="modal-question" class="question-text">Wie heißt dieses Bundesland?</p>
+
+      <div id="modal-tip-box" class="tip-box"></div>
+
+      <div id="modal-spelling-box" class="spelling-box">
+        Fast richtig! Verbessere noch die Rechtschreibung, bevor dein Entdecker weiterzieht:
+        <div><span id="modal-spelling-target" class="spelling-word"></span></div>
+      </div>
+
+      <input
+        id="modal-input"
+        class="answer-input"
+        type="text"
+        placeholder="Antwort eintippen..."
+        autocomplete="off"
+        autocorrect="off"
+        spellcheck="false"
+      />
+
+      <div id="modal-feedback" class="feedback-line"></div>
+
+      <div class="modal-actions">
+        <button id="btn-tip" type="button" class="btn btn-small btn-gold">💡 Anfangsbuchstabe (-25 Pkt.)</button>
+        <button id="btn-submit" type="button" class="btn btn-green">Prüfen ✔</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ZENTRIERTES POPUP-FENSTER FÜR ABSCHLUSS & POKAL -->
+  <div id="trophy-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="trophy-title">
+    <div class="modal-box trophy-center">
+      <div id="trophy-icon" class="trophy-icon">🏆</div>
+      <h2 id="trophy-title" style="margin:0; font-family:var(--pixel-font); color:var(--gold);">Expedition abgeschlossen!</h2>
+      <p id="trophy-desc" style="margin:0; color:var(--text-muted); font-size:0.92rem; line-height:1.45;"></p>
+
+      <div class="trophy-grid">
+        <div class="score-pill">
+          <div class="val" id="end-total">0</div>
+          <div class="lbl">Gesamtpunkte</div>
+        </div>
+        <div class="score-pill">
+          <div class="val" id="end-de" style="color:var(--gold);">0</div>
+          <div class="lbl">Deutschland</div>
+        </div>
+        <div class="score-pill">
+          <div class="val" id="end-nb" style="color:var(--blue);">0</div>
+          <div class="lbl">Nachbarn</div>
+        </div>
+      </div>
+
+      <div style="font-size:0.78rem; color:var(--text-muted);">
+        Pokal-Grenzen: 🥇 Gold = 2.400 Pkt. • 🥈 Silber &gt; 2.000 Pkt. • 🥉 Bronze &gt; 1.500 Pkt.
+      </div>
+
+      <button id="btn-play-again" type="button" class="btn btn-green" style="width:100%;">↻ Neue Expedition starten</button>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. REGIONEN-DATEN MIT ABGETREPPTEN 16-BIT PIXEL-UMRISSEN
+          (16 Bundesländer inkl. Inseln/Buchten + 9 Nachbarländer)
+       ========================================================================= */
+    const REGIONS = [
+      // --- FLÄCHENLÄNDER (werden vor den Stadtstaaten gezeichnet) ---
+      {
+        id: "SH", type: "de", cityState: false, name: "Schleswig-Holstein", capital: "Kiel",
+        lx: 362, ly: 112,
+        path: "M 332,56 L 368,56 L 368,68 L 392,68 L 392,96 L 408,96 L 408,136 L 392,136 L 392,156 L 368,156 L 368,148 L 328,148 L 328,104 L 332,104 Z M 312,72 L 324,72 L 324,84 L 312,84 Z",
+        neighbors: ["DK", "HH", "NI", "MV"]
+      },
+      {
+        id: "MV", type: "de", cityState: false, name: "Mecklenburg-Vorpommern", capital: "Schwerin",
+        lx: 472, ly: 156,
+        path: "M 392,136 L 408,136 L 408,116 L 432,116 L 432,124 L 464,124 L 464,116 L 492,116 L 492,128 L 528,128 L 528,152 L 540,152 L 540,192 L 476,192 L 476,184 L 424,184 L 424,172 L 392,172 Z M 488,96 L 508,96 L 508,112 L 488,112 Z M 532,124 L 548,124 L 548,140 L 532,140 Z",
+        neighbors: ["SH", "NI", "BB", "PL"]
+      },
+      {
+        id: "NI", type: "de", cityState: false, name: "Niedersachsen", capital: "Hannover",
+        lx: 316, ly: 242,
+        path: "M 252,192 L 284,192 L 284,180 L 320,180 L 320,148 L 368,148 L 368,172 L 392,172 L 404,196 L 416,196 L 416,244 L 400,244 L 400,296 L 352,296 L 352,308 L 324,308 L 324,284 L 284,284 L 284,268 L 244,268 L 244,248 L 236,248 L 236,212 L 252,212 Z M 232,176 L 248,176 L 248,184 L 232,184 Z M 256,172 L 276,172 L 276,180 L 256,180 Z",
+        neighbors: ["NL", "SH", "HH", "HB", "MV", "BB", "ST", "TH", "HE", "NW"]
+      },
+      {
+        id: "BB", type: "de", cityState: false, name: "Brandenburg", capital: "Potsdam",
+        lx: 492, ly: 268,
+        path: "M 424,184 L 476,184 L 476,192 L 544,192 L 544,212 L 560,212 L 560,248 L 572,248 L 572,304 L 512,304 L 512,312 L 468,312 L 468,284 L 444,284 L 444,244 L 424,244 Z",
+        neighbors: ["MV", "NI", "ST", "SN", "BE", "PL"]
+      },
+      {
+        id: "ST", type: "de", cityState: false, name: "Sachsen-Anhalt", capital: "Magdeburg",
+        lx: 432, ly: 274,
+        path: "M 404,196 L 424,196 L 424,244 L 444,244 L 444,284 L 468,284 L 468,324 L 444,324 L 444,340 L 404,340 L 404,320 L 392,320 L 392,296 L 400,296 L 400,244 L 416,244 L 416,196 Z",
+        neighbors: ["NI", "BB", "SN", "TH"]
+      },
+      {
+        id: "NW", type: "de", cityState: false, name: "Nordrhein-Westfalen", capital: "Düsseldorf",
+        lx: 266, ly: 326,
+        path: "M 236,248 L 244,248 L 244,268 L 284,268 L 284,284 L 324,284 L 324,332 L 312,332 L 312,368 L 280,368 L 280,384 L 220,384 L 220,320 L 236,320 Z",
+        neighbors: ["NL", "BE_COUNTRY", "NI", "HE", "RP"]
+      },
+      {
+        id: "HE", type: "de", cityState: false, name: "Hessen", capital: "Wiesbaden",
+        lx: 326, ly: 386,
+        path: "M 324,308 L 352,308 L 352,336 L 372,336 L 372,396 L 356,396 L 356,440 L 336,440 L 336,456 L 304,456 L 304,432 L 292,432 L 292,368 L 312,368 L 312,332 L 324,332 Z",
+        neighbors: ["NW", "NI", "TH", "BY", "BW", "RP"]
+      },
+      {
+        id: "TH", type: "de", cityState: false, name: "Thüringen", capital: "Erfurt",
+        lx: 408, ly: 368,
+        path: "M 352,308 L 392,308 L 392,320 L 404,320 L 404,340 L 444,340 L 444,368 L 456,368 L 456,396 L 424,396 L 424,408 L 384,408 L 384,396 L 372,396 L 372,336 L 352,336 Z",
+        neighbors: ["NI", "ST", "SN", "BY", "HE"]
+      },
+      {
+        id: "SN", type: "de", cityState: false, name: "Sachsen", capital: "Dresden",
+        lx: 508, ly: 354,
+        path: "M 468,312 L 512,312 L 512,304 L 584,304 L 584,332 L 564,332 L 564,364 L 528,364 L 528,384 L 496,384 L 496,404 L 464,404 L 464,396 L 456,396 L 456,368 L 444,368 L 444,324 L 468,324 Z",
+        neighbors: ["BB", "ST", "TH", "BY", "PL", "CZ"]
+      },
+      {
+        id: "RP", type: "de", cityState: false, name: "Rheinland-Pfalz", capital: "Mainz",
+        lx: 254, ly: 424,
+        path: "M 220,384 L 280,384 L 280,368 L 292,368 L 292,432 L 304,432 L 304,472 L 280,472 L 280,484 L 244,484 L 244,452 L 212,452 L 212,388 L 220,388 Z",
+        neighbors: ["BE_COUNTRY", "LU", "FR", "NW", "HE", "BW", "SL"]
+      },
+      {
+        id: "SL", type: "de", cityState: false, name: "Saarland", capital: "Saarbrücken",
+        lx: 224, ly: 468,
+        path: "M 204,452 L 244,452 L 244,484 L 228,484 L 228,480 L 204,480 Z",
+        neighbors: ["FR", "LU", "RP"]
+      },
+      {
+        id: "BW", type: "de", cityState: false, name: "Baden-Württemberg", capital: "Stuttgart",
+        lx: 314, ly: 534,
+        path: "M 280,472 L 304,472 L 304,456 L 336,456 L 336,440 L 356,440 L 356,468 L 372,468 L 372,536 L 356,536 L 356,596 L 348,596 L 348,616 L 288,616 L 288,592 L 268,592 L 268,552 L 252,552 L 252,504 L 244,504 L 244,484 L 280,484 Z",
+        neighbors: ["FR", "CH", "RP", "HE", "BY"]
+      },
+      {
+        id: "BY", type: "de", cityState: false, name: "Bayern", capital: "München",
+        lx: 434, ly: 512,
+        path: "M 356,396 L 384,396 L 384,408 L 424,408 L 424,396 L 464,396 L 464,424 L 444,424 L 444,444 L 476,444 L 476,472 L 504,472 L 504,504 L 524,504 L 524,548 L 504,548 L 504,588 L 472,588 L 472,608 L 424,608 L 424,620 L 384,620 L 384,604 L 348,604 L 348,596 L 356,596 L 356,536 L 372,536 L 372,468 L 356,468 Z",
+        neighbors: ["HE", "TH", "SN", "BW", "CZ", "AT"]
+      },
+
+      // --- STADTSTAATEN (werden zuletzt über den Flächenländern gerendert -> immer klickbar!) ---
+      {
+        id: "HB", type: "de", cityState: true, name: "Bremen", capital: "Bremen",
+        lx: 304, ly: 196,
+        path: "M 288,184 L 320,184 L 320,210 L 288,210 Z M 292,162 L 312,162 L 312,178 L 292,178 Z",
+        neighbors: ["NI"]
+      },
+      {
+        id: "HH", type: "de", cityState: true, name: "Hamburg", capital: "Hamburg",
+        lx: 356, ly: 162,
+        path: "M 340,148 L 374,148 L 374,174 L 340,174 Z",
+        neighbors: ["SH", "NI"]
+      },
+      {
+        id: "BE", type: "de", cityState: true, name: "Berlin", capital: "Berlin",
+        lx: 506, ly: 234,
+        path: "M 488,220 L 524,220 L 524,246 L 488,246 Z",
+        neighbors: ["BB"]
+      },
+
+      // --- 9 NACHBARLÄNDER (abgetreppte Pixel-Umrisse) ---
+      {
+        id: "DK", type: "nb", cityState: false, name: "Dänemark", capital: "",
+        lx: 360, ly: 32,
+        path: "M 320,12 L 404,12 L 404,44 L 392,44 L 392,68 L 368,68 L 368,56 L 332,56 L 332,36 L 320,36 Z",
+        neighbors: ["SH"]
+      },
+      {
+        id: "PL", type: "nb", cityState: false, name: "Polen", capital: "",
+        lx: 676, ly: 218,
+        path: "M 528,128 L 580,128 L 580,112 L 776,112 L 776,348 L 620,348 L 620,332 L 584,332 L 584,304 L 572,304 L 572,248 L 560,248 L 560,196 L 544,196 L 544,152 L 528,152 Z",
+        neighbors: ["MV", "BB", "SN", "CZ"]
+      },
+      {
+        id: "CZ", type: "nb", cityState: false, name: "Tschechien", capital: "",
+        lx: 608, ly: 416,
+        path: "M 584,332 L 620,332 L 620,348 L 748,348 L 748,472 L 504,472 L 476,472 L 476,444 L 444,444 L 444,424 L 464,424 L 464,404 L 496,404 L 496,384 L 528,384 L 528,364 L 564,364 L 564,332 Z",
+        neighbors: ["SN", "BY", "PL", "AT"]
+      },
+      {
+        id: "AT", type: "nb", cityState: false, name: "Österreich", capital: "",
+        lx: 604, ly: 572,
+        path: "M 504,472 L 748,472 L 748,648 L 412,648 L 412,620 L 424,620 L 424,608 L 472,608 L 472,588 L 504,588 L 504,548 L 524,548 L 524,504 L 504,504 Z",
+        neighbors: ["BY", "CZ", "CH"]
+      },
+      {
+        id: "CH", type: "nb", cityState: false, name: "Schweiz", capital: "",
+        lx: 312, ly: 668,
+        path: "M 244,616 L 348,616 L 348,604 L 384,604 L 384,620 L 412,620 L 412,708 L 228,708 L 228,644 L 244,644 Z",
+        neighbors: ["BW", "AT", "FR"]
+      },
+      {
+        id: "FR", type: "nb", cityState: false, name: "Frankreich", capital: "",
+        lx: 124, ly: 556,
+        path: "M 48,432 L 172,432 L 172,456 L 204,456 L 204,480 L 228,480 L 228,504 L 252,504 L 252,552 L 268,552 L 268,592 L 288,592 L 288,616 L 244,616 L 244,644 L 228,644 L 228,708 L 48,708 Z",
+        neighbors: ["SL", "RP", "BW", "CH", "LU", "BE_COUNTRY"]
+      },
+      {
+        id: "LU", type: "nb", cityState: false, name: "Luxemburg", capital: "",
+        lx: 188, ly: 432,
+        path: "M 172,408 L 212,408 L 212,456 L 172,456 Z",
+        neighbors: ["RP", "SL", "BE_COUNTRY", "FR"]
+      },
+      {
+        id: "BE_COUNTRY", type: "nb", cityState: false, name: "Belgien", capital: "",
+        lx: 144, ly: 374,
+        path: "M 92,332 L 220,332 L 220,388 L 212,388 L 212,408 L 172,408 L 172,432 L 92,432 Z",
+        neighbors: ["NW", "RP", "NL", "LU", "FR"]
+      },
+      {
+        id: "NL", type: "nb", cityState: false, name: "Niederlande", capital: "",
+        lx: 168, ly: 248,
+        path: "M 116,176 L 252,176 L 252,212 L 236,212 L 236,248 L 236,320 L 220,320 L 220,332 L 92,332 L 92,232 L 116,232 Z",
+        neighbors: ["NI", "NW", "BE_COUNTRY"]
+      }
+    ];
+
+    /* =========================================================================
+       2. SPIELZUSTAND & SANDBOX-SICHERER SPEICHER
+       ========================================================================= */
+    const STORAGE_KEY = "nebel_expedition_pixel_v4";
+    const MAX_POINTS_PER_REGION = 100;
+
+    let state = {
+      startId: "",
+      playerRegionId: "",
+      solvedIds: [],
+      pointsDe: 0,
+      pointsNb: 0,
+      questionModes: {}
+    };
+
+    let activeRegion = null;
+    let expectedAnswer = "";
+    let tipUsed = false;
+    let mistakesInStep = 0;
+    let spellingCorrectionMode = false;
+
+    // Zustand der animierten 16-Bit Entdecker-Figur
+    const walker = {
+      x: 400,
+      y: 350,
+      startX: 400,
+      startY: 350,
+      targetX: 400,
+      targetY: 350,
+      walking: false,
+      progress: 1,
+      stepFrame: 0,
+      facingLeft: false
+    };
+
+    let particles = [];
+    let animTick = 0;
+
+    function safeReadStorage() {
+      try {
+        if (typeof window !== "undefined" && window.localStorage) {
+          return window.localStorage.getItem(STORAGE_KEY);
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function safeWriteStorage(value) {
+      try {
+        if (typeof window !== "undefined" && window.localStorage) {
+          window.localStorage.setItem(STORAGE_KEY, value);
+        }
+      } catch (e) {}
+    }
+
+    function initNewGame() {
+      const germanStates = REGIONS.filter(r => r.type === "de");
+      const startRegion = germanStates[Math.floor(Math.random() * germanStates.length)];
+      const modes = {};
+      germanStates.forEach((r, idx) => {
+        modes[r.id] = idx % 2 === 0 ? "toCapital" : "toState";
+      });
+
+      state = {
+        startId: startRegion.id,
+        playerRegionId: startRegion.id,
+        solvedIds: [startRegion.id],
+        pointsDe: 0,
+        pointsNb: 0,
+        questionModes: modes
+      };
+      placeWalkerImmediately(startRegion.id);
+      saveState();
+    }
+
+    function loadState() {
+      const raw = safeReadStorage();
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.solvedIds) && parsed.solvedIds.length > 0) {
+            const pId = parsed.playerRegionId || parsed.solvedIds[parsed.solvedIds.length - 1];
+            state = {
+              startId: parsed.startId || parsed.solvedIds[0],
+              playerRegionId: pId,
+              solvedIds: parsed.solvedIds,
+              pointsDe: Number(parsed.pointsDe) || 0,
+              pointsNb: Number(parsed.pointsNb) || 0,
+              questionModes: parsed.questionModes || {}
+            };
+            placeWalkerImmediately(pId);
+            return;
+          }
+        } catch (e) {}
+      }
+      initNewGame();
+    }
+
+    function saveState() {
+      safeWriteStorage(JSON.stringify(state));
+    }
+
+    /* =========================================================================
+       3. NACHBARSCHAFTS-PRÜFUNG & RECHTSCHREIB-TOLERANZ
+       ========================================================================= */
+    function getReachableIds() {
+      const solvedSet = new Set(state.solvedIds);
+      const reachable = new Set();
+      state.solvedIds.forEach(id => {
+        const reg = REGIONS.find(r => r.id === id);
+        if (!reg) return;
+        reg.neighbors.forEach(nbId => {
+          if (!solvedSet.has(nbId)) {
+            reachable.add(nbId);
+          }
+        });
+      });
+      return reachable;
+    }
+
+    function normalizeLoose(str) {
+      return (str || "")
+        .trim()
+        .toLowerCase()
+        .replace(/ä/g, "ae")
+        .replace(/ö/g, "oe")
+        .replace(/ü/g, "ue")
+        .replace(/ß/g, "ss")
+        .replace(/[\s\-–—]/g, "");
+    }
+
+    function levenshtein(a, b) {
+      const m = a.length;
+      const n = b.length;
+      const dp = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+      for (let i = 0; i <= m; i++) dp[i][0] = i;
+      for (let j = 0; j <= n; j++) dp[0][j] = j;
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(
+            dp[i - 1][j] + 1,
+            dp[i][j - 1] + 1,
+            dp[i - 1][j - 1] + cost
+          );
+        }
+      }
+      return dp[m][n];
+    }
+
+    /* =========================================================================
+       4. 16-BIT PIXEL-MEER & ENTDECKER-FIGUR ANIMATION
+       ========================================================================= */
+    function renderPixelSea() {
+      const layerSea = document.getElementById("layer-sea");
+      layerSea.innerHTML = "";
+
+      // Nordsee & Ostsee Bereiche
+      const seaRects = [
+        { x: 0, y: 0, w: 840, h: 740, fill: "#0a1120" },
+        { x: 40, y: 8, w: 292, h: 176, fill: "#102542" },
+        { x: 404, y: 8, w: 400, h: 120, fill: "#102542" }
+      ];
+      seaRects.forEach(r => {
+        const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        rect.setAttribute("x", r.x);
+        rect.setAttribute("y", r.y);
+        rect.setAttribute("width", r.w);
+        rect.setAttribute("height", r.h);
+        rect.setAttribute("fill", r.fill);
+        layerSea.appendChild(rect);
+      });
+
+      // Pixel-Wellen in Nord- und Ostsee
+      const waves = [
+        [120, 64], [196, 108], [260, 52], [148, 136],
+        [448, 60], [568, 48], [672, 76], [612, 32]
+      ];
+      waves.forEach(([wx, wy]) => {
+        const w1 = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        w1.setAttribute("x", wx);
+        w1.setAttribute("y", wy);
+        w1.setAttribute("width", 16);
+        w1.setAttribute("height", 4);
+        w1.setAttribute("fill", "#1d4ed8");
+        layerSea.appendChild(w1);
+
+        const w2 = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        w2.setAttribute("x", wx + 4);
+        w2.setAttribute("y", wy + 4);
+        w2.setAttribute("width", 8);
+        w2.setAttribute("height", 4);
+        w2.setAttribute("fill", "#3bc9db");
+        layerSea.appendChild(w2);
+      });
+    }
+
+    function getRegionStandCoords(regionId) {
+      const reg = REGIONS.find(r => r.id === regionId) || REGIONS[0];
+      return { x: reg.lx, y: reg.ly - 14 };
+    }
+
+    function placeWalkerImmediately(regionId) {
+      const pos = getRegionStandCoords(regionId);
+      walker.x = pos.x;
+      walker.y = pos.y;
+      walker.startX = pos.x;
+      walker.startY = pos.y;
+      walker.targetX = pos.x;
+      walker.targetY = pos.y;
+      walker.walking = false;
+      walker.progress = 1;
+    }
+
+    function walkPlayerTo(regionId) {
+      const pos = getRegionStandCoords(regionId);
+      walker.startX = walker.x;
+      walker.startY = walker.y;
+      walker.targetX = pos.x;
+      walker.targetY = pos.y;
+      walker.facingLeft = pos.x < walker.x;
+      walker.walking = true;
+      walker.progress = 0;
+    }
+
+    function spawnDust(x, y) {
+      particles.push({
+        x: x + (Math.random() * 8 - 4),
+        y: y + 8,
+        vx: (Math.random() - 0.5) * 0.6,
+        vy: -0.4 - Math.random() * 0.4,
+        life: 1.0
+      });
+    }
+
+    function renderWalkerSVG() {
+      const layerPlayer = document.getElementById("layer-player");
+      const layerParticles = document.getElementById("layer-particles");
+      if (!layerPlayer || !layerParticles) return;
+
+      // Staubpartikel zeichnen
+      layerParticles.innerHTML = "";
+      particles.forEach(pt => {
+        const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        rect.setAttribute("x", Math.round(pt.x));
+        rect.setAttribute("y", Math.round(pt.y));
+        rect.setAttribute("width", 4);
+        rect.setAttribute("height", 4);
+        rect.setAttribute("fill", "#fff3bf");
+        rect.setAttribute("opacity", pt.life.toFixed(2));
+        layerParticles.appendChild(rect);
+      });
+
+      // 16-Bit Entdecker-Figur zeichnen
+      const px = Math.round(walker.x);
+      const bob = walker.walking ? (Math.sin(walker.stepFrame * 0.5) > 0 ? -3 : 0) : (Math.sin(animTick * 0.08) > 0 ? -1 : 0);
+      const py = Math.round(walker.y + bob);
+      const legOffset = walker.walking ? Math.round(Math.sin(walker.stepFrame * 0.5) * 3) : 0;
+      const dir = walker.facingLeft ? -1 : 1;
+
+      layerPlayer.innerHTML = `
+        <g transform="translate(${px}, ${py})">
+          <!-- Bodenschatten -->
+          <rect x="-8" y="${9 - bob}" width="16" height="4" fill="rgba(0,0,0,0.55)" />
+          <!-- Stiefel (animiert beim Laufen) -->
+          <rect x="${-6 + legOffset}" y="5" width="4" height="5" fill="#1a1c2c" />
+          <rect x="${2 - legOffset}" y="5" width="4" height="5" fill="#1a1c2c" />
+          <!-- Entdecker-Mantel -->
+          <rect x="-7" y="-4" width="14" height="9" fill="#2b8a3e" />
+          <rect x="-5" y="-4" width="10" height="7" fill="#40c057" />
+          <rect x="-7" y="1" width="14" height="2" fill="#5c3a21" />
+          <!-- Rucksack -->
+          <rect x="${dir === 1 ? -10 : 6}" y="-3" width="4" height="7" fill="#8f563b" />
+          <!-- Kopf & Gesicht -->
+          <rect x="-5" y="-12" width="10" height="8" fill="#ffd8a8" />
+          <!-- Pixel-Augen -->
+          <rect x="${dir === 1 ? 1 : -3}" y="-9" width="2" height="2" fill="#111522" />
+          <!-- Abenteuer-Hut -->
+          <rect x="-9" y="-15" width="18" height="3" fill="#8f563b" />
+          <rect x="-6" y="-19" width="12" height="4" fill="#a66846" />
+          <rect x="-6" y="-16" width="12" height="1" fill="#ffd43b" />
+          <!-- Leuchtende Nebel-Laterne in der Hand -->
+          <rect x="${dir === 1 ? 7 : -11}" y="-2" width="4" height="6" fill="#ffd43b" />
+          <rect x="${dir === 1 ? 6 : -12}" y="-3" width="6" height="8" fill="#ffd43b" opacity="0.35" />
+        </g>
+      `;
+    }
+
+    function animationLoop() {
+      animTick++;
+
+      if (walker.walking) {
+        walker.progress += 0.032;
+        walker.stepFrame++;
+        if (walker.stepFrame % 4 === 0) {
+          spawnDust(walker.x, walker.y);
+        }
+
+        if (walker.progress >= 1) {
+          walker.progress = 1;
+          walker.x = walker.targetX;
+          walker.y = walker.targetY;
+          walker.walking = false;
+        } else {
+          // Sanfte Ease-In-Out Bewegung
+          const t = walker.progress;
+          const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+          walker.x = walker.startX + (walker.targetX - walker.startX) * ease;
+          walker.y = walker.startY + (walker.targetY - walker.startY) * ease;
+        }
+      }
+
+      if (particles.length > 0) {
+        particles.forEach(pt => {
+          pt.x += pt.vx;
+          pt.y += pt.vy;
+          pt.life -= 0.04;
+        });
+        particles = particles.filter(pt => pt.life > 0);
+      }
+
+      renderWalkerSVG();
+      requestAnimationFrame(animationLoop);
+    }
+
+    /* =========================================================================
+       5. KARTE & KOPFZEILE RENDERN
+       ========================================================================= */
+    function renderAll() {
+      const solvedSet = new Set(state.solvedIds);
+      const reachableSet = getReachableIds();
+
+      const layerNb = document.getElementById("layer-neighbors");
+      const layerDe = document.getElementById("layer-states");
+      const layerCity = document.getElementById("layer-citystates");
+      const layerLbl = document.getElementById("layer-labels");
+
+      layerNb.innerHTML = "";
+      layerDe.innerHTML = "";
+      layerCity.innerHTML = "";
+      layerLbl.innerHTML = "";
+
+      REGIONS.forEach(reg => {
+        const pathEl = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        pathEl.setAttribute("d", reg.path);
+        pathEl.setAttribute("fill-rule", "evenodd");
+
+        const isSolved = solvedSet.has(reg.id);
+        const isReachable = reachableSet.has(reg.id);
+
+        let cls = "region-shape ";
+        if (isSolved) {
+          cls += reg.type === "de" ? "solved-de" : "solved-nb";
+        } else if (isReachable) {
+          cls += "reachable";
+          pathEl.setAttribute("tabindex", "0");
+          pathEl.setAttribute("role", "button");
+          pathEl.setAttribute("aria-label", "Erreichbare Region im Nebel erkunden");
+        } else {
+          cls += "locked";
+        }
+        pathEl.setAttribute("class", cls);
+
+        pathEl.addEventListener("click", (e) => {
+          e.stopPropagation();
+          handleRegionClick(reg, isSolved, isReachable);
+        });
+        pathEl.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            handleRegionClick(reg, isSolved, isReachable);
+          }
+        });
+
+        // Enklaven-Reihenfolge: Stadtstaaten immer in die oberste Layer-Gruppe!
+        if (reg.type === "nb") {
+          layerNb.appendChild(pathEl);
+        } else if (reg.cityState) {
+          layerCity.appendChild(pathEl);
+        } else {
+          layerDe.appendChild(pathEl);
+        }
+
+        // Beschriftung für bereits aufgeklärte Gebiete oder '?' für erreichbare Felder
+        if (isSolved) {
+          const t1 = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          t1.setAttribute("x", reg.lx);
+          t1.setAttribute("y", reg.type === "de" && reg.name !== reg.capital ? reg.ly - 2 : reg.ly + 4);
+          t1.setAttribute("class", "region-label");
+          t1.textContent = reg.name;
+          layerLbl.appendChild(t1);
+
+          if (reg.type === "de" && reg.name !== reg.capital) {
+            const t2 = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            t2.setAttribute("x", reg.lx);
+            t2.setAttribute("y", reg.ly + 10);
+            t2.setAttribute("class", "region-sublabel");
+            t2.textContent = `★ ${reg.capital}`;
+            layerLbl.appendChild(t2);
+          }
+        } else if (isReachable) {
+          const qMark = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          qMark.setAttribute("x", reg.lx);
+          qMark.setAttribute("y", reg.ly + 5);
+          qMark.setAttribute("class", "qmark-label");
+          qMark.textContent = "?";
+          layerLbl.appendChild(qMark);
+        }
+      });
+
+      const total = state.pointsDe + state.pointsNb;
+      document.getElementById("score-total").textContent = total;
+      document.getElementById("score-de").textContent = state.pointsDe;
+      document.getElementById("score-nb").textContent = state.pointsNb;
+      document.getElementById("progress-count").textContent = `${state.solvedIds.length} / ${REGIONS.length}`;
+
+      if (state.solvedIds.length === REGIONS.length) {
+        setTimeout(openTrophyModal, 650);
+      }
+    }
+
+    function setToast(msg, color = "var(--gold)") {
+      const el = document.getElementById("status-toast");
+      el.textContent = msg;
+      el.style.color = color;
+    }
+
+    /* =========================================================================
+       6. FRAGE-POPUP & RECHTSCHREIB-ZWISCHENSCHRITT
+       ========================================================================= */
+    function handleRegionClick(reg, isSolved, isReachable) {
+      if (isSolved) {
+        walkPlayerTo(reg.id);
+        state.playerRegionId = reg.id;
+        saveState();
+        setToast(
+          `✅ ${reg.name}${reg.capital ? " (" + reg.capital + ")" : ""} ist bereits aufgeklärt!`,
+          "var(--green)"
+        );
+        return;
+      }
+      if (!isReachable) {
+        setToast(
+          "🌫️ Noch zu tief im Nebel! Wähle ein gestrichelt umrandetes Gebiet direkt neben einem aufgeklärten Land.",
+          "var(--red)"
+        );
+        return;
+      }
+
+      activeRegion = reg;
+      tipUsed = false;
+      mistakesInStep = 0;
+      spellingCorrectionMode = false;
+
+      const badge = document.getElementById("modal-badge");
+      const qEl = document.getElementById("modal-question");
+      const tipBox = document.getElementById("modal-tip-box");
+      const spellBox = document.getElementById("modal-spelling-box");
+      const fbEl = document.getElementById("modal-feedback");
+      const inputEl = document.getElementById("modal-input");
+      const tipBtn = document.getElementById("btn-tip");
+
+      tipBox.style.display = "none";
+      spellBox.style.display = "none";
+      fbEl.textContent = "";
+      inputEl.value = "";
+      inputEl.placeholder = "Antwort eintippen...";
+      tipBtn.disabled = false;
+
+      if (reg.type === "nb") {
+        expectedAnswer = reg.name;
+        badge.textContent = "🌍 Nachbarland-Expedition";
+        badge.style.color = "var(--blue)";
+        qEl.textContent = "Welches Nachbarland Deutschlands grenzt hier an?";
+      } else {
+        const mode = state.questionModes[reg.id] || "toCapital";
+        badge.textContent = "🇩🇪 Bundesland-Expedition";
+        badge.style.color = "var(--gold)";
+
+        if (mode === "toCapital") {
+          expectedAnswer = reg.capital;
+          qEl.textContent = `Du betrittst das Bundesland ${reg.name}. Wie heißt die Hauptstadt?`;
+        } else {
+          expectedAnswer = reg.name;
+          qEl.textContent = `Hier liegt die Hauptstadt ${reg.capital}. Wie heißt das zugehörige Bundesland?`;
+        }
+      }
+
+      document.getElementById("question-modal").classList.add("active");
+      setTimeout(() => inputEl.focus(), 40);
+    }
+
+    function closeQuestionModal() {
+      document.getElementById("question-modal").classList.remove("active");
+      activeRegion = null;
+    }
+
+    function useTip() {
+      if (!activeRegion || tipUsed || spellingCorrectionMode) return;
+      tipUsed = true;
+      const tipBox = document.getElementById("modal-tip-box");
+      tipBox.style.display = "block";
+      tipBox.textContent = `💡 Tipp: Das gesuchte Wort beginnt mit „${expectedAnswer.charAt(0)}“ (${expectedAnswer.length} Buchstaben).`;
+      document.getElementById("btn-tip").disabled = true;
+      document.getElementById("modal-input").focus();
+    }
+
+    function checkAnswer() {
+      if (!activeRegion) return;
+      const inputEl = document.getElementById("modal-input");
+      const fbEl = document.getElementById("modal-feedback");
+      const spellBox = document.getElementById("modal-spelling-box");
+      const rawUser = inputEl.value.trim();
+
+      if (!rawUser) {
+        fbEl.textContent = "Bitte tippe zuerst eine Antwort ein.";
+        inputEl.focus();
+        return;
+      }
+
+      // 1. Exakte Übereinstimmung (Groß-/Kleinschreibung egal, Umlaute & Bindestriche müssen stimmen)
+      if (rawUser.toLowerCase() === expectedAnswer.toLowerCase()) {
+        completeRegion();
+        return;
+      }
+
+      // 2. Korrektur-Zwischenschritt aktiv -> exakte Schreibweise verlangen
+      if (spellingCorrectionMode) {
+        fbEl.textContent = "Schau noch einmal genau auf jeden Buchstaben und Umlaut oben!";
+        inputEl.focus();
+        inputEl.select();
+        return;
+      }
+
+      // 3. Rechtschreibfehler erkennen -> Zwischenschritt einblenden
+      const normUser = normalizeLoose(rawUser);
+      const normExp = normalizeLoose(expectedAnswer);
+      const dist = levenshtein(normUser, normExp);
+      const maxTolerance = expectedAnswer.length >= 9 ? 3 : 2;
+
+      if (normUser === normExp || dist <= maxTolerance) {
+        mistakesInStep++;
+        spellingCorrectionMode = true;
+        fbEl.textContent = "";
+        spellBox.style.display = "block";
+        document.getElementById("modal-spelling-target").textContent = expectedAnswer;
+        inputEl.value = "";
+        inputEl.placeholder = "Richtige Schreibweise eintippen...";
+        inputEl.focus();
+        return;
+      }
+
+      // 4. Inhaltlich falsche Antwort
+      mistakesInStep++;
+      fbEl.textContent = "❌ Das stimmt leider noch nicht. Versuch es noch einmal oder nutze den Tipp!";
+      inputEl.focus();
+      inputEl.select();
+    }
+
+    function completeRegion() {
+      const reg = activeRegion;
+      let earned = MAX_POINTS_PER_REGION;
+      if (tipUsed) earned -= 25;
+      earned -= mistakesInStep * 15;
+      earned = Math.max(25, earned);
+
+      if (!state.solvedIds.includes(reg.id)) {
+        state.solvedIds.push(reg.id);
+        if (reg.type === "de") {
+          state.pointsDe += earned;
+        } else {
+          state.pointsNb += earned;
+        }
+      }
+
+      state.playerRegionId = reg.id;
+      saveState();
+      closeQuestionModal();
+
+      // Entdecker wandert in das neu aufgedeckte Gebiet
+      walkPlayerTo(reg.id);
+      setToast(`✨ ${reg.name} aufgeklärt! (+${earned} Punkte)`, "var(--green)");
+      renderAll();
+    }
+
+    /* =========================================================================
+       7. POKAL-AUSWERTUNG AM ENDE
+       ========================================================================= */
+    function openTrophyModal() {
+      const total = state.pointsDe + state.pointsNb;
+      const iconEl = document.getElementById("trophy-icon");
+      const titleEl = document.getElementById("trophy-title");
+      const descEl = document.getElementById("trophy-desc");
+
+      if (total === 2400) {
+        iconEl.textContent = "🥇";
+        titleEl.textContent = "GOLD-POKAL! (2.400 Punkte)";
+        titleEl.style.color = "var(--gold)";
+        descEl.textContent = "Perfekte Expedition! Dein Entdecker hat alle Bundesländer, Hauptstädte und Nachbarländer ohne Tipp und ohne Fehler aufgeklärt!";
+      } else if (total > 2000) {
+        iconEl.textContent = "🥈";
+        titleEl.textContent = "SILBER-POKAL!";
+        titleEl.style.color = "var(--silver)";
+        descEl.textContent = "Starke Leistung! Der gesamte Nebel ist gelichtet und du hast über 2.000 Punkte gesammelt.";
+      } else if (total > 1500) {
+        iconEl.textContent = "🥉";
+        titleEl.textContent = "BRONZE-POKAL!";
+        titleEl.style.color = "var(--bronze)";
+        descEl.textContent = "Geschafft! Alle 25 Regionen sind aufgedeckt und du hast über 1.500 Punkte erreicht.";
+      } else {
+        iconEl.textContent = "🧭";
+        titleEl.textContent = "Expedition beendet!";
+        titleEl.style.color = "var(--blue)";
+        descEl.textContent = "Du hast alle Gebiete aufgedeckt! Für Bronze brauchst du über 1.500 Punkte – versuch es direkt noch einmal mit weniger Tipps.";
+      }
+
+      document.getElementById("end-total").textContent = total;
+      document.getElementById("end-de").textContent = state.pointsDe;
+      document.getElementById("end-nb").textContent = state.pointsNb;
+      document.getElementById("trophy-modal").classList.add("active");
+    }
+
+    /* =========================================================================
+       8. INITIALISIERUNG & EVENT-LISTENER
+       ========================================================================= */
+    document.getElementById("btn-close-modal").addEventListener("click", closeQuestionModal);
+    document.getElementById("btn-tip").addEventListener("click", useTip);
+    document.getElementById("btn-submit").addEventListener("click", checkAnswer);
+
+    document.getElementById("modal-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        checkAnswer();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        closeQuestionModal();
+      }
+    });
+
+    function resetExpedition() {
+      initNewGame();
+      document.getElementById("trophy-modal").classList.remove("active");
+      document.getElementById("question-modal").classList.remove("active");
+      setToast("Neue Expedition gestartet! Wähle ein gestrichelt umrandetes Nachbargebiet mit „?“.");
+      renderAll();
+    }
+
+    document.getElementById("btn-reset").addEventListener("click", resetExpedition);
+    document.getElementById("btn-play-again").addEventListener("click", resetExpedition);
+
+    renderPixelSea();
+    loadState();
+    renderAll();
+    requestAnimationFrame(animationLoop);
+  </script>
+</body>
+</html>
